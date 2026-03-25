@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>GestureOS Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060913;
+  --glass: rgba(20, 25, 40, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.08);
+  --accent: #0ea5e9;
+  --accent-glow: rgba(14, 165, 233, 0.6);
+  --purple: #8b5cf6;
+  --emerald: #10b981;
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --sans: 'Outfit', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  background-image: 
+    radial-gradient(circle at top right, rgba(139, 92, 246, 0.15), transparent 40%),
+    radial-gradient(circle at bottom left, rgba(14, 165, 233, 0.15), transparent 40%);
+  color: var(--text);
+  font-family: var(--sans);
+  height: 100vh;
+  display: flex;
+  overflow: hidden;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 90px;
+  background: linear-gradient(180deg, rgba(17,24,39,0.8), rgba(11,15,25,0.9));
+  border-right: 1px solid var(--glass-border);
+  backdrop-filter: blur(24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2.5rem 0;
+  gap: 1.8rem;
+  z-index: 10;
+  box-shadow: 5px 0 25px rgba(0,0,0,0.5);
+}
+
+.logo {
+  width: 48px; height: 48px;
+  background: linear-gradient(135deg, var(--accent), var(--purple));
+  border-radius: 14px;
+  display: flex; justify-content: center; align-items: center;
+  font-size: 24px;
+  box-shadow: 0 0 20px var(--accent-glow);
+  margin-bottom: 1rem;
+}
+
+.nav-item {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  display: flex; justify-content: center; align-items: center;
+  font-size: 20px; color: var(--text-muted);
+  cursor: pointer; transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border: 1px solid transparent;
+}
+.nav-item:hover {
+  background: rgba(255,255,255,0.05); color: #fff;
+  transform: translateY(-4px) scale(1.1);
+  box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+}
+.nav-item.active {
+  background: rgba(255,255,255,0.1); color: #fff;
+  border-color: rgba(255,255,255,0.2);
+  box-shadow: 0 0 20px rgba(255,255,255,0.1);
+  transform: scale(1.05);
+}
+
+/* Main Content Area */
+.main-wrapper {
+  flex: 1; position: relative;
+}
+
+.view {
+  position: absolute; inset: 0;
+  padding: 2rem;
+  display: none;
+  flex-direction: column;
+  gap: 1.5rem;
+  opacity: 0; transition: opacity 0.4s;
+  overflow-y: auto;
+}
+.view.active { display: flex; opacity: 1; }
+.view::-webkit-scrollbar { width: 6px; }
+.view::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+header {
+  display: flex; justify-content: space-between; align-items: center;
+}
+h1 { font-size: 2rem; font-weight: 600; letter-spacing: -0.02em; }
+
+.status-badge {
+  padding: 0.5rem 1rem; border-radius: 99px;
+  background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2);
+  color: var(--emerald); font-weight: 500; font-size: 0.9rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.status-badge.inactive {
+  background: rgba(239, 68, 68, 0.1); border-color: rgba(239,68,68,0.2); color: #ef4444;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
+
+/* Dashboard Grid */
+.dash-grid {
+  display: grid;
+  grid-template-columns: 2.5fr 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 1.5rem;
+  flex: 1;
+  min-height: 0;
+}
+
+@keyframes pulseCam {
+  0%, 100% { box-shadow: 0 25px 50px rgba(0,0,0,0.6), inset 0 2px 20px rgba(255,255,255,0.05); }
+  50% { box-shadow: 0 25px 50px rgba(14, 165, 233, 0.15), inset 0 2px 30px rgba(255,255,255,0.1); }
+}
+
+.cam-container {
+  grid-column: 1 / 2; grid-row: 1 / 3;
+  background: linear-gradient(135deg, rgba(30,41,59,0.7), rgba(15,23,42,0.9));
+  border: 1px solid var(--glass-border);
+  border-radius: 32px;
+  overflow: hidden;
+  position: relative;
+  display: flex; justify-content: center; align-items: center;
+  box-shadow: 0 25px 50px rgba(0,0,0,0.6), inset 0 2px 20px rgba(255,255,255,0.05);
+  animation: pulseCam 8s ease-in-out infinite;
+}
+.cam-container video, .cam-container canvas {
+  position: absolute; width: 100%; height: 100%; object-fit: cover;
+  transform: scaleX(-1); display: none;
+}
+.cam-placeholder {
+  display: flex; flex-direction: column; align-items: center; gap: 1rem; color: var(--text-muted);
+}
+.cam-icon { font-size: 4rem; opacity: 0.3; }
+
+.fps-overlay {
+  position: absolute; top: 1.5rem; left: 1.5rem;
+  background: rgba(0,0,0,0.5); backdrop-filter: blur(10px);
+  padding: 0.5rem 1rem; border-radius: 12px;
+  border: 1px solid var(--border);
+  font-family: var(--mono); font-size: 0.85rem; color: var(--emerald);
+  display: none;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 20px rgba(14, 165, 233, 0.4); }
+  50% { box-shadow: 0 0 45px rgba(14, 165, 233, 0.8); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.action-card {
+  background: linear-gradient(180deg, rgba(30,41,59,0.5), rgba(15,23,42,0.8));
+  border: 1px solid var(--border);
+  border-radius: 24px; padding: 2rem;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; position: relative; overflow: hidden;
+  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.action-card:hover { transform: translateY(-5px); border-color: rgba(255,255,255,0.15); box-shadow: 0 15px 30px rgba(0,0,0,0.4); }
+.action-card.fire {
+  border-color: var(--accent);
+  box-shadow: 0 0 30px var(--accent-glow);
+  transform: scale(1.02);
+  animation: pulseGlow 1.5s infinite ease-in-out;
+}
+.g-icon {
+  font-size: 4rem; line-height: 1; margin-bottom: 1rem;
+  transition: transform 0.3s; filter: drop-shadow(0 0 20px rgba(255,255,255,0.1));
+  animation: float 4s infinite ease-in-out;
+}
+.action-card.fire .g-icon {
+  transform: scale(1.2); filter: drop-shadow(0 0 30px var(--accent));
+  animation: none;
+}
+.g-name { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; }
+.g-action { font-size: 1rem; color: var(--accent); font-family: var(--mono); }
+
+.controls-card {
+  background: var(--glass); border: 1px solid var(--border);
+  border-radius: 24px; padding: 1.5rem;
+  display: flex; flex-direction: column; gap: 1rem;
+}
+.controls-card h3 { font-size: 1rem; font-weight: 500; color: var(--text-muted); margin-bottom: 0.5rem; }
+.btn-group { display: flex; gap: 0.5rem; }
+.btn-control {
+  flex: 1; background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1rem; color: var(--text); font-family: var(--sans);
+  font-size: 1rem; cursor: pointer; transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: flex; align-items: center; gap: 0.5rem; justify-content: center;
+}
+.btn-control:hover { background: rgba(255,255,255,0.1); transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+.btn-control.active {
+  background: rgba(14, 165, 233, 0.15); border-color: var(--accent); color: var(--accent);
+  box-shadow: 0 0 20px var(--accent-glow); transform: scale(1.02);
+}
+.btn-control.active-face {
+  background: rgba(16, 185, 129, 0.15); border-color: var(--emerald); color: var(--emerald);
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.3); transform: scale(1.02);
+}
+.btn-control.active-voice {
+  background: rgba(139, 92, 246, 0.15); border-color: var(--purple); color: var(--purple);
+  box-shadow: 0 0 20px rgba(139, 92, 246, 0.3); transform: scale(1.02);
+}
+
+.primary-btn {
+  background: linear-gradient(135deg, var(--accent), var(--purple));
+  border: none; padding: 1rem; border-radius: 12px; color: #fff;
+  font-family: var(--sans); font-size: 1.1rem; font-weight: 600; cursor: pointer;
+  box-shadow: 0 8px 20px rgba(139, 92, 246, 0.3); transition: all 0.3s;
+}
+.primary-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 25px rgba(139, 92, 246, 0.5); }
+.primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Settings View Elements */
+.grid-cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.card { 
+   background: var(--glass); border: 1px solid var(--border); border-radius: 24px; 
+   padding: 2rem; display:flex; flex-direction:column; gap:1.5rem;
+   transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.card:hover {
+   transform: translateY(-5px);
+   box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+   border-color: rgba(255,255,255,0.15);
+}
+.card h2 { font-size: 1.25rem; font-weight: 500; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; }
+.setting-label { color: var(--text-muted); }
+
+/* Switch Toggle */
+.switch { position: relative; width: 44px; height: 24px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; cursor: pointer; inset: 0; background: rgba(255,255,255,0.1); border-radius: 24px; transition: 0.3s; border: 1px solid var(--border); }
+.slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background: var(--text-muted); transition: 0.3s; border-radius: 50%; }
+input:checked + .slider { background: rgba(14, 165, 233, 0.2); border-color: var(--accent); }
+input:checked + .slider:before { transform: translateX(20px); background: var(--accent); }
+
+/* Range Slider */
+.range { width: 100%; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.1); outline: none; margin-top:0.5rem;}
+.range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); cursor: pointer; box-shadow: 0 0 10px var(--accent-glow); }
+.val-display { font-family:var(--mono); color:var(--accent); font-size:0.9rem;}
+
+/* Profiles */
+.profile-group { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.profile-pill {
+  padding: 0.5rem 1rem; background: transparent; border: 1px solid var(--border);
+  border-radius: 99px; color: var(--text-muted); cursor: pointer; font-family: var(--sans); transition: all 0.2s;
+}
+.profile-pill:hover { background: rgba(255,255,255,0.05); color: #fff; }
+.profile-pill.active {
+  background: rgba(14, 165, 233, 0.15); border-color: var(--accent); color: var(--accent); box-shadow: 0 0 15px var(--accent-glow);
+}
+
+/* Reference View Elements */
+.ref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.ref-card {
+  background: var(--glass); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem;
+  display: flex; align-items: center; gap: 1rem; transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.ref-card:hover { 
+  transform: translateY(-5px) scale(1.03); 
+  border-color: rgba(255,255,255,0.25);
+  box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+  background: rgba(30,41,59, 0.8);
+}
+.ref-icon { font-size: 2rem; transition: transform 0.3s; }
+.ref-card:hover .ref-icon { transform: scale(1.2) rotate(5deg); }
+.ref-info { display: flex; flex-direction: column; gap: 0.25rem;}
+.ref-title { font-weight: 500; font-size: 1rem;}
+.ref-desc { font-size: 0.85rem; color: var(--accent); font-family: var(--mono);}
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 2rem; right: 2rem;
+  background: var(--glass); border: 1px solid var(--border);
+  backdrop-filter: blur(10px); color: #fff;
+  padding: 1rem 1.5rem; border-radius: 16px;
+  display: flex; align-items: center; gap: 0.75rem;
+  transform: translateY(100px); opacity: 0; transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 100;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+.log-box { font-family: var(--mono); font-size: 0.85rem; color: var(--text-muted); max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.25rem; }
+.log-line span.time { color: var(--purple); margin-right: 0.5rem; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Mobile & Tablet Responsiveness */
+@media (max-width: 900px) {
+  body { flex-direction: column; }
+  .sidebar { width: 100%; height: auto; flex-direction: row; padding: 0.5rem 1rem; justify-content: space-around; border-right: none; border-bottom: 1px solid var(--glass-border); position: relative; z-index: 50; box-shadow: 0 5px 25px rgba(0,0,0,0.5); }
+  .logo { display: none; }
+  .nav-item { width: 44px; height: 44px; }
+  .main-wrapper { width: 100%; display: flex; flex-direction: column; overflow: hidden; }
+  .dash-grid, .grid-cols-2 { display: flex; flex-direction: column; }
+  .cam-container { min-height: 40vh; grid-column: auto; grid-row: auto; border-radius: 20px; }
+  .view { padding: 1rem; padding-bottom: 3rem; overflow-x: hidden; }
+  header h1 { font-size: 1.5rem; }
+  .toast { right: 1rem; left: 1rem; bottom: 1rem; padding: 0.8rem 1rem; font-size: 0.95rem; }
+  .action-card { padding: 1.5rem; }
+  .btn-group { flex-wrap: wrap; }
+  .btn-control { flex: 1 1 40%; padding: 0.8rem; }
+}
+
+/* MediaPipe Scripts */
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
+</head>
+<body style="position:relative;">
+
+<div id="file-warning" style="display:none; position:fixed; top:0; left:0; width:100%; background:#ef4444; color:#fff; text-align:center; padding:1.2rem; z-index:10000; font-family:sans-serif; font-weight:bold; box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+   🚀 PLEASE USE: <a href="http://localhost:5000" style="color:#fff; text-decoration:underline; font-size:1.2rem;">http://localhost:5000</a> TO FIX MICROPHONE PERMISSIONS!
+</div>
+<nav class="sidebar">
+  <div class="logo" style="padding: 0; overflow: hidden;"><img src="logo.jpg" alt="Logo" style="width: 100%; height: 100%; object-fit: cover;"></div>
+  <div class="nav-item active" data-target="view-live" title="Live Dashboard">📹</div>
+  <div class="nav-item" data-target="view-chat" title="AI Chat History">💬</div>
+  <div class="nav-item" data-target="view-settings" title="Settings">⚙️</div>
+  <div class="nav-item" data-target="view-ref" title="Gesture Mappings">✋</div>
+  <div class="nav-item" data-target="view-voice" title="Voice Commands">🎤</div>
+  <div class="nav-item" data-target="view-mobile" title="Mobile Connect">📱</div>
+  <div class="nav-item" data-target="view-about" title="About GestureOS">ℹ️</div>
+</nav>
+
+<div class="main-wrapper">
+  <!-- Live Dashboard View -->
+  <main class="view active" id="view-live">
+    <header>
+      <h1>Control Dashboard</h1>
+      <div class="status-badge inactive" id="appStatus"><div class="dot"></div><span id="statusText">Inactive</span></div>
+    </header>
+    
+    <div class="dash-grid">
+      <div class="cam-container">
+        <video id="videoFeed" autoplay playsinline></video>
+        <canvas id="overlay"></canvas>
+        <div class="cam-placeholder" id="camPlaceholder">
+          <div class="cam-icon">📷</div>
+          <p>Click Start Tracking to connect backend</p>
+        </div>
+        <div class="fps-overlay" id="fpsBadge">0 fps</div>
+      </div>
+      
+      <div class="action-card" id="gesDisplay">
+        <div class="g-icon" id="gesIcon">⏳</div>
+        <div class="g-name" id="gesName">Waiting</div>
+        <div class="g-action" id="gesAction">—</div>
+      </div>
+      
+      <div class="controls-card">
+        <h3>Input Engines</h3>
+        <div class="btn-group">
+          <button class="btn-control on" id="btnHand">✋ Hands</button>
+          <button class="btn-control" id="btnFace">👁️ Face</button>
+          <button class="btn-control" id="btnVoice">🎤 Voice</button>
+          <button class="btn-control" id="btnAssistant">🌍 Google AI</button>
+        </div>
+        <button class="primary-btn" id="startBtn" style="margin-top:0.5rem;">Start Tracking</button>
+      </div>
+    </div>
+  </main>
+  
+  <!-- AI Chat View -->
+  <main class="view" id="view-chat">
+    <header>
+      <h1>Voice AI Chat</h1>
+      <p style="color:var(--text-muted); margin-top:0.5rem; font-family:var(--sans);">View your conversation history with the Google Assistant module.</p>
+    </header>
+    <div id="chatContainer" style="flex:1; background:rgba(30,41,59,0.5); border:1px solid var(--border); border-radius:16px; padding:1.5rem; overflow-y:auto; display:flex; flex-direction:column; gap:1rem; margin-bottom:2rem; max-width:800px; min-height:500px;">
+       <div style="color:var(--text-muted); text-align:center; font-family:var(--sans); font-size:0.9rem; padding-top:2rem;">Start the tracking engine and say "Hello" to begin chatting!</div>
+    </div>
+  </main>
+
+  <!-- Settings View -->
+  <main class="view" id="view-settings">
+    <header>
+      <h1>Configuration</h1>
+    </header>
+    
+    <div class="grid-cols-2">
+      <div class="card">
+        <h2>Accessibility Profile</h2>
+        <div class="profile-group" id="profileGroup">
+          <button class="profile-pill active" data-profile="default">All Engines</button>
+          <button class="profile-pill" data-profile="hands_only">Hands Only</button>
+          <button class="profile-pill" data-profile="face_only">Face Only</button>
+          <button class="profile-pill" data-profile="voice_only">Voice Only</button>
+          <button class="profile-pill" data-profile="face_voice">Face + Voice</button>
+        </div>
+        
+        <div style="height:1px; background:var(--border); margin:0.5rem 0;"></div>
+        
+        <h2>Global Features</h2>
+        <div class="setting-row">
+          <span class="setting-label">Show Camera Skeleton</span>
+          <label class="switch"><input type="checkbox" id="togSkel" checked><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Detect Eyes & Blinks</span>
+          <label class="switch"><input type="checkbox" id="togFace" checked><span class="slider"></span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Sensitivity Tuning</h2>
+        <div>
+          <div class="setting-row">
+            <span class="setting-label">Gesture Smoothing</span>
+            <span class="val-display" id="sensVal">7</span>
+          </div>
+          <input type="range" class="range" id="sensSetting" min="1" max="10" value="7">
+        </div>
+        <div>
+          <div class="setting-row">
+            <span class="setting-label">Blink Threshold</span>
+            <span class="val-display" id="blinkVal">5</span>
+          </div>
+          <input type="range" class="range" id="blinkThresh" min="1" max="10" value="5">
+        </div>
+        <div style="height:1px; background:var(--border); margin:0.5rem 0;"></div>
+        <h2>System Logs</h2>
+        <div class="log-box" id="sysLogs"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Custom Mappings View -->
+  <main class="view" id="view-ref">
+    <header>
+      <h1>Gesture Customization</h1>
+      <p style="color:var(--text-muted); margin-top:0.5rem; font-family:var(--sans);">Select an action to trigger when you perform each hand gesture.</p>
+    </header>
+    <div class="ref-grid" id="refGrid"></div>
+  </main>
+  
+  <!-- Voice Commands View -->
+  <main class="view" id="view-voice">
+    <header>
+      <h1>Voice Commands Reference</h1>
+      <p style="color:var(--text-muted); margin-top:0.5rem; font-family:var(--sans);">Say any of these exact phrases out loud to control your system.</p>
+    </header>
+    
+    <!-- Custom Voice Builder -->
+    <div class="card" style="margin-bottom:2rem;">
+       <h2>Custom Voice Commands</h2>
+       <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1rem;">Fully customize what happens when you speak. Map phrases to websites, Windows OS binaries, or AI Prompts!</p>
+       <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+          <input type="text" id="newVoicePhrase" placeholder="Spoken Phrase (e.g. 'open my blog')" style="flex:1; min-width:200px; padding:0.6rem; background:rgba(15,23,42,0.8); border:1px solid var(--glass-border); color:#fff; border-radius:8px; font-family:var(--sans);">
+          
+          <select id="newVoiceActionType" onchange="toggleCustomVoiceInput()" style="padding:0.6rem; background:rgba(15,23,42,0.8); border:1px solid var(--glass-border); color:#fff; border-radius:8px; outline:none; cursor:pointer;">
+             <option value="preset">⚡ System Preset</option>
+             <option value="open_url:">🌐 Open Website (URL)</option>
+             <option value="cmd:">💻 Run OS Process (CMD)</option>
+             <option value="assistant:">🤖 AI Assistant Prompt</option>
+          </select>
+          
+          <select id="newVoiceAction" style="flex:1; min-width:200px; padding:0.6rem; background:rgba(15,23,42,0.8); border:1px solid var(--glass-border); color:#fff; border-radius:8px; outline:none; cursor:pointer;"></select>
+          
+          <input type="text" id="newVoiceCustom" placeholder="Enter target..." style="display:none; flex:1; min-width:200px; padding:0.6rem; background:rgba(15,23,42,0.8); border:1px solid var(--glass-border); color:#fff; border-radius:8px; font-family:var(--mono);">
+          
+          <button class="primary-btn" id="btnAddVoice" style="padding:0.6rem 1.2rem;">Add Bound Action</button>
+       </div>
+       <div id="customVoiceList" style="margin-top:1rem; display:flex; flex-direction:column; gap:0.5rem;"></div>
+    </div>
+    
+    <!-- Default Dictionary -->
+    <div id="voiceGrid" style="display:flex; flex-direction:column; padding-bottom:2rem;"></div>
+  </main>
+  
+  <!-- Mobile Connect View -->
+  <main class="view" id="view-mobile">
+    <header>
+      <h1>📱 Mobile Remote Sensor</h1>
+      <p style="color:var(--text-muted); margin-top:0.5rem; font-family:var(--sans);">Turn your smartphone into a wireless Camera and Microphone for GestureOS!</p>
+    </header>
+    
+    <div class="card" style="text-align:center; max-width:650px; margin: 3rem auto; display:flex; flex-direction:column; align-items:center; background: linear-gradient(145deg, rgba(30,41,59,0.8), rgba(15,23,42,0.9)); border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 20px 50px rgba(0,0,0,0.5); padding: 3rem 2rem; border-radius: 24px;">
+       
+       <div style="background: rgba(16, 185, 129, 0.1); padding: 1rem 2rem; border-radius: 50px; margin-bottom: 2rem; border: 1px solid rgba(16, 185, 129, 0.3);">
+           <h2 style="color:var(--emerald); margin:0; display:flex; align-items:center; gap:0.5rem;"><span style="animation: pulse 2s infinite;">📶</span> Wi-Fi Pairing Active</h2>
+       </div>
+       
+       <p style="color:#cbd5e1; font-size:1.05rem; margin-bottom:1.5rem; line-height:1.6; max-width:80%;">Make sure your phone is connected to the exact same Wi-Fi network as this PC, then scan the QR code below.</p>
+       
+       <div style="background: rgba(239,68,68,0.1); border-left: 4px solid #ef4444; padding: 1rem; margin-bottom: 2.5rem; text-align: left; border-radius: 0 8px 8px 0; max-width: 90%;">
+           <span style="color:#ef4444; font-weight:bold; font-size: 0.9rem; text-transform:uppercase; letter-spacing:1px;">⚠️ Security Notice</span>
+           <p style="margin-top:0.5rem; color:#f8fafc; font-size:0.9rem; line-height:1.4;">Because this is a secure local network stream, your mobile browser may say "Warning: Connection not private". This is normal. Click <b>Advanced ➔ Proceed</b> to allow camera access.</p>
+       </div>
+       
+       <div id="qrLoading" style="color:var(--text-muted); padding:3rem; font-family:var(--mono); animation:pulse 1.5s infinite;">Generating Secure Tunnel...</div>
+       
+       <div style="position:relative; display:inline-block;">
+           <img id="qrImage" style="display:none; border-radius:16px; border:6px solid #fff; box-shadow:0 15px 35px rgba(0,0,0,0.6); width:280px; height:280px; transition: transform 0.3s ease;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'"/>
+       </div>
+       
+       <div id="qrLink" style="margin-top:2rem; font-family:var(--mono); background: rgba(0,0,0,0.3); padding: 0.8rem 1.5rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);"></div>
+    </div>
+  </main>
+
+  <!-- About View -->
+  <main class="view" id="view-about">
+    <header>
+      <h1>About GestureOS</h1>
+      <p style="color:var(--text-muted); margin-top:0.5rem; font-family:var(--sans);">Learn more about our team and the core technology.</p>
+    </header>
+    
+    <div class="grid-cols-2">
+      <div class="card" style="background: linear-gradient(135deg, rgba(30,41,59,0.7), rgba(15,23,42,0.9)); border: 1px solid var(--accent); box-shadow: 0 10px 40px rgba(14, 165, 233, 0.15);">
+        <div style="font-size:2.5rem; margin-bottom:1rem;">🤖</div>
+        <h2 style="font-size: 1.6rem; color: #fff; margin-bottom: 0.75rem;">About the Website & OS</h2>
+        <p style="color: var(--text-muted); line-height: 1.7; font-size: 1.05rem;">
+          GestureOS is an advanced, touchless computing interface that leverages cutting-edge AI methodologies. By fusing <strong>MediaPipe's 468-point face mesh</strong>, real-time hand-skeleton tracking, and a dynamic hybrid voice engine, GestureOS creates a seamless, multimodal input paradigm.
+        </p>
+        <p style="color: var(--text-muted); line-height: 1.7; font-size: 1.05rem; margin-top: 1rem;">
+          Our proprietary local web server securely proxies high-performance ML video streams into actionable OS-level commands (like cursor movement, scrolling, and keyboard macros) without compromising your privacy layout.
+        </p>
+        <div style="margin-top:1.5rem; padding-top:1.5rem; border-top:1px solid var(--border); display:flex; gap:1rem;">
+           <span style="background:rgba(14, 165, 233, 0.15); color:var(--accent); padding:0.4rem 0.8rem; border-radius:8px; font-size:0.85rem; font-family:var(--mono);">Python Backend Server</span>
+           <span style="background:rgba(16, 185, 129, 0.15); color:var(--emerald); padding:0.4rem 0.8rem; border-radius:8px; font-size:0.85rem; font-family:var(--mono);">WebAssembly Client</span>
+        </div>
+      </div>
+
+      <div class="card" style="display:flex; flex-direction:column; justify-content:center;">
+        <h2 style="font-size: 1.6rem; color: #fff; margin-bottom: 1.5rem; display:flex; align-items:center; gap:0.5rem;">👥 About Us</h2>
+        <div style="display:flex; flex-direction:column; gap:1.5rem;">
+           <div style="display:flex; gap:1rem; align-items:center;">
+              <div style="min-width:60px; height:60px; border-radius:50%; background: linear-gradient(135deg, var(--purple), var(--accent)); display:flex; justify-content:center; align-items:center; font-size:1.5rem; border:2px solid var(--border);">🚀</div>
+              <div>
+                 <h4 style="font-size:1.15rem; color:#fff; margin-bottom:0.2rem;">Development Team</h4>
+                 <p style="color:var(--text-muted); font-size:0.95rem; line-height:1.4;">Engineered by passionate AI developers actively pushing the boundaries of seamless human-computer interaction.</p>
+              </div>
+           </div>
+           
+           <div style="display:flex; gap:1rem; align-items:center;">
+              <div style="min-width:60px; height:60px; border-radius:50%; background: linear-gradient(135deg, #10b981, #0ea5e9); display:flex; justify-content:center; align-items:center; font-size:1.5rem; border:2px solid var(--border);">🎯</div>
+              <div>
+                 <h4 style="font-size:1.15rem; color:#fff; margin-bottom:0.2rem;">Our Mission</h4>
+                 <p style="color:var(--text-muted); font-size:0.95rem; line-height:1.4;">To make intelligent technology accessible and extremely intuitive for everyone, breaking device barriers through natural gestures.</p>
+              </div>
+           </div>
+           
+           <div style="display:flex; gap:1rem; align-items:center;">
+              <div style="min-width:60px; height:60px; border-radius:50%; background: linear-gradient(135deg, #f59e0b, #ef4444); display:flex; justify-content:center; align-items:center; font-size:1.5rem; border:2px solid var(--border);">🔓</div>
+              <div>
+                 <h4 style="font-size:1.15rem; color:#fff; margin-bottom:0.2rem;">Open Standard</h4>
+                 <p style="color:var(--text-muted); font-size:0.95rem; line-height:1.4;">Built to be highly extensible, entirely open source, and performant entirely on secure local networks.</p>
+              </div>
+           </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast">
+  <span id="toastIco">✨</span>
+  <span id="toastMsg">Ready</span>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const videoEle = $('videoFeed');
+const canvasEle = $('overlay');
+const ctx = canvasEle ? canvasEle.getContext('2d') : null;
+
+let cameraActive = false;
+let globalConfig = { gesture_enabled: true, skeleton_enabled: true, gesture_map: {} };
+let lastGest = "";
+let lastGestTime = 0;
+let mpHands = null;
+let mpFace = null;
+let mpCamera = null;
+let pollInterval = null;
+const BASE_URL = window.location.protocol === 'file:' ? 'https://localhost:5000' : '';
+
+const AVAILABLE_ACTIONS = {
+  "media_play_pause": "Play / Pause",
+  "stop": "Stop / Cancel",
+  "screenshot": "Screenshot",
+  "volume_up": "Volume Up",
+  "volume_down": "Volume Down",
+  "scroll_up": "Scroll Up",
+  "scroll_down": "Scroll Down",
+  "left_click": "Left Click",
+  "open_browser": "Open Browser",
+  "open_whatsapp": "Open WhatsApp",
+  "mute_toggle": "Mute / Unmute",
+  "zoom_in": "Zoom In",
+  "zoom_out": "Zoom Out",
+  "open_url:https://www.youtube.com": "Launch YouTube",
+  "open_url:https://www.google.com": "Launch Google",
+  "open_url:https://chatgpt.com": "Launch ChatGPT",
+  "open_url:https://www.facebook.com": "Launch Facebook",
+  "open_url:https://www.instagram.com": "Launch Instagram",
+  "none": "Do Nothing"
+};
+
+const GESTURE_ICONS = {
+  "FIST": "✊", "OPEN_PALM": "✋", "VICTORY": "✌️",
+  "THREE": "🤟", "FOUR": "🖐️", "THUMBS_UP": "👍",
+  "PINKY": "👎", "OK": "👌", "CALL_ME": "🤙", "ROCK": "🤘"
+};
+
+function showToast(icon, msg) {
+  const t = $('toast');
+  $('toastIco').textContent = icon;
+  $('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function logMsg(msg) {
+  const c = $('sysLogs');
+  if(!c) return;
+  const d = new Date();
+  const time = d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')+':'+d.getSeconds().toString().padStart(2,'0');
+  c.insertAdjacentHTML('afterbegin', `<div class="log-line"><span class="time">[${time}]</span> ${msg}</div>`);
+}
+
+let mappingsBuilt = false;
+function buildMappingsList(gestureMap) {
+  if (mappingsBuilt) return;
+  mappingsBuilt = true;
+  let html = '';
+  const defaultGestures = ["FIST","OPEN_PALM","VICTORY","THREE","FOUR","THUMBS_UP","PINKY","OK","CALL_ME","ROCK"];
+  for(let gest of defaultGestures) {
+     let icon = GESTURE_ICONS[gest] || '🖐️';
+     let currentAct = gestureMap[gest] || 'none';
+     let selOpts = '';
+     let customOpts = '';
+     for(let act in AVAILABLE_ACTIONS) {
+         let isSel = (currentAct === act) ? 'selected' : '';
+         selOpts += `<option value="${act}" ${isSel} style="background:#0f172a; color:#f8fafc;">${AVAILABLE_ACTIONS[act]}</option>`;
+         customOpts += `<option value="${act}" style="background:#0f172a; color:#f8fafc;">${AVAILABLE_ACTIONS[act]}</option>`;
+     }
+     if($('newVoiceAction') && !$('newVoiceAction').innerHTML) $('newVoiceAction').innerHTML = customOpts;
+     
+     html += `
+     <div class="ref-card" style="flex-direction:column; align-items:flex-start; background:var(--glass);">
+        <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
+           <span class="ref-icon" style="font-size:1.5rem; line-height:1;">${icon}</span>
+           <span class="ref-title" style="font-weight:600; font-family:var(--sans);">${gest}</span>
+        </div>
+        <select class="map-sel" data-gest="${gest}" style="width:100%; padding:0.5rem; background:rgba(15,23,42,0.8); outline:none; color:#f8fafc; border:1px solid var(--border); border-radius:8px; font-family:var(--mono); font-size:0.9rem; cursor:pointer;">
+            ${selOpts}
+        </select>
+     </div>`;
+  }
+  const cont = $('refGrid');
+  if(cont) cont.innerHTML = html;
+  
+  // Also build Voice reference since it's static
+  buildVoiceReference();
+  
+  document.querySelectorAll('.map-sel').forEach(sel => {
+    sel.addEventListener('change', (e) => {
+       const g = e.target.dataset.gest;
+       const a = e.target.value;
+       globalConfig.gesture_map[g] = a; // Sync local immediately
+       fetch(BASE_URL + '/api/mapping', {
+           method: 'POST',
+           headers: {'Content-Type': 'application/json'},
+           body: JSON.stringify({gesture: g, action: a})
+       }).then(()=>{
+           showToast('⚙️', `Mapped ${g} ➔ ${AVAILABLE_ACTIONS[a]}`);
+           logMsg(`Mapping updated: ${g} triggers ${a}`);
+       });
+    });
+  });
+}
+
+function toggleApi(key) {
+  fetch(BASE_URL + '/api/config', {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({[key]: !globalConfig[key]})
+  }).then(r=>r.json()).then(data => {
+      globalConfig = Object.assign(globalConfig, data.config);
+      pollStatus();
+  });
+}
+
+['Hand','Face','Voice','Assistant'].forEach(m => {
+  const btn = $('btn'+m);
+  if(btn) btn.addEventListener('click', () => {
+    let key = m.toLowerCase() + '_enabled';
+    if(m==='Hand') key = 'gesture_enabled';
+    toggleApi(key);
+    logMsg(`Toggled ${m} engine via API`);
+  });
+});
+
+function pollStatus() {
+  fetch(BASE_URL + '/api/status').then(r=>r.json()).then(data => {
+    if(data.config) {
+       globalConfig = Object.assign(globalConfig, data.config);
+       if(data.config.gesture_map) buildMappingsList(data.config.gesture_map);
+       
+       // Update UI toggles
+       if($('btnVoice')) $('btnVoice').classList.toggle('active-voice', globalConfig.voice_enabled);
+       if($('btnFace')) $('btnFace').classList.toggle('active-face', globalConfig.face_enabled);
+       if($('btnHand')) $('btnHand').classList.toggle('active', globalConfig.gesture_enabled);
+       if($('btnAssistant')) $('btnAssistant').classList.toggle('active-assistant', globalConfig.assistant_enabled);
+    }
+  }).catch(()=>{});
+}
+
+function classifyFingers(lm) {
+  let fingers = [];
+  fingers.push(lm[4].x < lm[3].x ? 1 : 0);
+  for(let tip of [8,12,16,20]) fingers.push(lm[tip].y < lm[tip-2].y ? 1 : 0);
+  return fingers.join('');
+}
+
+function executeAction(gesture) {
+  const action = globalConfig.gesture_map[gesture];
+  if(!action || action === "none") return;
+  
+  $('gesIcon').textContent = GESTURE_ICONS[gesture] || '⚡';
+  $('gesName').textContent = gesture;
+  $('gesAction').textContent = AVAILABLE_ACTIONS[action];
+  $('gesDisplay').classList.add('fire');
+  setTimeout(()=>$('gesDisplay').classList.remove('fire'), 300);
+  showToast(GESTURE_ICONS[gesture]||'⚡', AVAILABLE_ACTIONS[action]);
+  logMsg(`Gesture: ${gesture} -> ${action}`);
+  
+  fetch(BASE_URL + '/api/execute', {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({action: action})
+  }).catch(()=>{});
+}
+
+function onResultsHands(results) {
+  if (!globalConfig.gesture_enabled) return;
+  if(canvasEle) {
+    canvasEle.width = videoEle.videoWidth;
+    canvasEle.height = videoEle.videoHeight;
+    ctx.clearRect(0,0, canvasEle.width, canvasEle.height);
+  }
+  
+  if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+    for (const lm of results.multiHandLandmarks) {
+      if(globalConfig.skeleton_enabled) {
+        drawConnectors(ctx, lm, HAND_CONNECTIONS, {color: '#0ea5e9', lineWidth: 4});
+        drawLandmarks(ctx, lm, {color: '#8b5cf6', lineWidth: 2, radius: 4});
+      }
+      
+      let fStr = classifyFingers(lm);
+      let g = null;
+      if(fStr === "00000") g = "FIST";
+      else if(fStr === "11111") g = "OPEN_PALM";
+      else if(fStr === "01100") g = "VICTORY";
+      else if(fStr === "01110") g = "THREE";
+      else if(fStr === "01111") g = "FOUR";
+      else if(fStr === "10000") g = "THUMBS_UP";
+      else if(fStr === "00001") g = "PINKY";
+      else if(fStr === "10001") g = "CALL_ME";
+      else if(fStr === "01001") g = "ROCK";
+      
+      if(g) {
+        let now = Date.now();
+        if(g !== lastGest || (now - lastGestTime > 1000)) {
+           executeAction(g);
+           lastGest = g;
+           lastGestTime = now;
+        }
+      }
+    }
+  }
+}
+
+let lastBlink = 0;
+function onResultsFace(results) {
+  if (!globalConfig.face_enabled) return;
+  
+  if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+    const lm = results.multiFaceLandmarks[0];
+    if(globalConfig.skeleton_enabled) {
+      drawConnectors(ctx, lm, FACEMESH_TESSELATION, {color: '#10b981', lineWidth: 1});
+    }
+    
+    // Quick blink detection using eye aspect ratio roughly
+    let leftEyeDist = Math.abs(lm[159].y - lm[145].y);
+    let rightEyeDist = Math.abs(lm[386].y - lm[374].y);
+    if(leftEyeDist < 0.005 && rightEyeDist < 0.005) {
+       let now = Date.now();
+       if(now - lastBlink > 1000) {
+           executeAction("FIST"); // Fallback trigger
+           lastBlink = now;
+           logMsg("Blink detected -> Action");
+       }
+    }
+  }
+}
+
+async function initMediaPipe() {
+  $('camPlaceholder').innerHTML = '<div class="cam-icon">⏳</div><p>Loading AI Models...</p>';
+  mpHands = new Hands({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`});
+  mpHands.setOptions({maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.7, minTrackingConfidence: 0.6});
+  mpHands.onResults(onResultsHands);
+  
+  mpFace = new FaceMesh({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`});
+  mpFace.setOptions({maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.7, minTrackingConfidence: 0.6});
+  mpFace.onResults(onResultsFace);
+  
+  mpCamera = new Camera(videoEle, {
+    onFrame: async () => { 
+       try {
+           await mpHands.send({image: videoEle}); 
+           if(globalConfig.face_enabled) await mpFace.send({image: videoEle});
+       } catch(e) {} // Silently ignore async drops until models fully init
+    },
+    facingMode: 'user',
+    width: 640, height: 480
+  });
+}
+
+const VOICE_COMMANDS = {
+  // Navigation
+  "scroll up": "scroll_up", "go up": "scroll_up", "upar": "scroll_up", "move up": "scroll_up",
+  "scroll down": "scroll_down", "go down": "scroll_down", "neeche": "scroll_down", "move down": "scroll_down",
+  
+  // Tabs & Windows
+  "next tab": "next_tab", "previous tab": "prev_tab",
+  "close tab": "close_tab", "band karo": "close_tab", "close browser": "close_tab", "close chrome": "close_tab", "exit": "close_tab",
+  "new tab": "new_tab", 
+  
+  // Media & Volume
+  "play": "media_play_pause", "pause": "media_play_pause", "stop music": "media_play_pause", "start music": "media_play_pause",
+  "mute": "mute_toggle", "unmute": "mute_toggle",
+  "volume up": "volume_up", "increase volume": "volume_up", "raise volume": "volume_up", "volume badao": "volume_up",
+  "volume down": "volume_down", "decrease volume": "volume_down", "reduce volume": "volume_down", "volume kam karo": "volume_down",
+  
+  // System Tools
+  "screenshot": "screenshot", "take screenshot": "screenshot", "screenshot lo": "screenshot",
+  "copy": "copy", "copy this": "copy", 
+  "paste": "paste", 
+  "undo": "undo",
+  "zoom in": "zoom_in", "zoom out": "zoom_out",
+  "click": "left_click", "left click": "left_click", 
+  "right click": "right_click",
+  
+  // Launchers
+  "open browser": "open_browser", "open chrome": "open_browser", "start chrome": "open_browser", "start browser": "open_browser", "start google": "open_browser",
+  "start whatsapp": "open_whatsapp", "open whatsapp": "open_whatsapp",
+  
+  "stop": "stop", "stop watching": "stop"
+};
+
+let recognition = null;
+
+// The AI Voice Module
+function addChatBubble(sender, text) {
+    const cont = $('chatContainer');
+    if(!cont) return;
+    // Clear holding text if first message
+    if(cont.innerHTML.includes("Start the tracking engine")) cont.innerHTML = '';
+    
+    let isUser = sender === 'user';
+    let align = isUser ? 'align-self: flex-end;' : 'align-self: flex-start;';
+    let bg = isUser ? 'background: linear-gradient(135deg, var(--accent), var(--purple)); color: #fff; box-shadow: 0 10px 25px rgba(139, 92, 246, 0.4);' : 'background: linear-gradient(135deg, rgba(30,41,59,0.8), rgba(15,23,42,0.9)); border: 1px solid var(--glass-border); color: #e2e8f0; box-shadow: 0 15px 35px rgba(0,0,0,0.5);';
+    let radius = isUser ? '20px 20px 4px 20px' : '20px 20px 20px 4px';
+    let label = isUser ? 'You' : 'Assistant';
+    let icon = isUser ? '👤' : '🤖';
+    
+    let html = `
+    <div style="display:flex; flex-direction:column; max-width:75%; ${align} margin-bottom:0.5rem; animation: fadeUp 0.3s ease forwards;">
+       <span style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.4rem; font-family:var(--sans); font-weight:600; text-transform:uppercase; letter-spacing:1px; ${isUser?'text-align:right;':''}">${icon} ${label}</span>
+       <div style="padding:1rem 1.4rem; font-family:var(--sans); font-size:1.05rem; line-height:1.5; border-radius:${radius}; ${bg}">
+          ${text}
+       </div>
+    </div>`;
+    
+    cont.insertAdjacentHTML('beforeend', html);
+    cont.scrollTop = cont.scrollHeight;
+}
+
+function speak(text) {
+    if (!window.speechSynthesis) return;
+    window.speechSynthesis.cancel(); // stop current speech if any
+    let msg = new SpeechSynthesisUtterance(text);
+    msg.lang = 'en-US';
+    
+    // Attempt to use a female/Google sounding voice if available
+    let voices = window.speechSynthesis.getVoices();
+    let googleVoice = voices.find(v => v.name.includes("Google") || v.name.includes("Female"));
+    if(googleVoice) msg.voice = googleVoice;
+    
+    msg.rate = 1.0;
+    msg.pitch = 1.0;
+    addChatBubble('ai', text);
+    window.speechSynthesis.speak(msg);
+}
+
+function buildVoiceReference() {
+  let actionToWords = {};
+  for(let word in VOICE_COMMANDS) {
+     let act = VOICE_COMMANDS[word];
+     if(!actionToWords[act]) actionToWords[act] = [];
+     actionToWords[act].push(`"${word}"`);
+  }
+  
+  let html = '';
+  // Sort alphabetically by action name
+  let sortedActions = Object.keys(actionToWords).sort((a,b) => (AVAILABLE_ACTIONS[a]||a).localeCompare(AVAILABLE_ACTIONS[b]||b));
+  
+  for(let act of sortedActions) {
+      let displayName = AVAILABLE_ACTIONS[act] || act;
+      let wordsBadge = actionToWords[act].map(w => `<span style="background:rgba(14, 165, 233, 0.15); border:1px solid rgba(14, 165, 233, 0.4); color:var(--accent); font-family:var(--mono); padding:0.25rem 0.6rem; border-radius:8px; font-size:0.85rem; margin-right:0.5rem; display:inline-block; margin-bottom:0.5rem;">🗣️ ${w}</span>`).join('');
+      
+      html += `
+      <div class="ref-card" style="flex-direction:column; align-items:flex-start; background:rgba(30,41,59,0.5); width:100%; max-width:800px; margin-bottom:1rem; border:1px solid var(--border); border-radius:16px;">
+         <h3 style="font-weight:600; font-family:var(--sans); margin-bottom:0.75rem; color:#fff; font-size:1.1rem; display:flex; align-items:center; gap:0.5rem;"><span style="color:var(--emerald);">⚡</span> ${displayName}</h3>
+         <div style="display:flex; flex-wrap:wrap;">
+            ${wordsBadge}
+         </div>
+      </div>
+      `;
+  }
+  const cont = $('voiceGrid');
+  if(cont) cont.innerHTML = html;
+}
+
+function renderCustomVoice() {
+    const list = $('customVoiceList');
+    if(!list) return;
+    const phrases = globalConfig.custom_phrases || [];
+    let html = '';
+    
+    if(phrases.length === 0) {
+        list.innerHTML = `<span style="color:var(--text-muted); font-size:0.85rem; font-style:italic;">No custom voice commands added.</span>`;
+        return;
+    }
+    
+    phrases.forEach(item => {
+        let displayAct = AVAILABLE_ACTIONS[item.action] || item.action;
+        if(item.action.startsWith('open_url:')) displayAct = `<span style="color:#60a5fa;">🌐 ${item.action.split('open_url:')[1]}</span>`;
+        if(item.action.startsWith('cmd:')) displayAct = `<span style="color:#fbbf24; font-family:var(--mono);"><span style="opacity:0.5;">C:\\></span> ${item.action.split('cmd:')[1]}</span>`;
+        if(item.action.startsWith('assistant:')) displayAct = `<span style="color:#c084fc;">🤖 Ask: "${item.action.split('assistant:')[1]}"</span>`;
+
+        html += `
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:0.5rem 1rem; background:rgba(30,41,59,0.5); border:1px solid var(--border); border-radius:8px;">
+           <div>
+              <span style="font-family:var(--mono); color:var(--emerald); font-weight:bold; margin-right:1rem;">🗣️ "${item.phrase}"</span>
+              <span style="color:var(--text-muted); font-size:0.85rem;">triggers</span>
+              <span style="font-weight:600; font-family:var(--sans); margin-left:1rem; color:#fff;">${displayAct}</span>
+           </div>
+           <button class="delete-voice-btn" data-phrase="${item.phrase}" style="background:transparent; border:none; color:#ef4444; cursor:pointer; font-size:1.2rem;" title="Delete">🗑️</button>
+        </div>`;
+    });
+    list.innerHTML = html;
+    
+    document.querySelectorAll('.delete-voice-btn').forEach(b => {
+        b.addEventListener('click', (e) => {
+            const p = e.target.dataset.phrase;
+            fetch(BASE_URL + '/api/custom_voice', {
+                method:"POST", headers:{"Content-Type":"application/json"},
+                body: JSON.stringify({action_type: 'delete', phrase: p})
+            }).then(r=>r.json()).then(data => {
+                globalConfig.custom_phrases = data.custom_phrases;
+                renderCustomVoice();
+                showToast('🗑️', `Deleted "${p}"`);
+            });
+        });
+    });
+}
+
+function initVoiceEngine() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SpeechRecognition) {
+      logMsg("Voice recognition not supported by browser. Use Chrome/Edge.");
+      return;
+  }
+  
+  recognition = new SpeechRecognition();
+  recognition.continuous = true;
+  recognition.interimResults = false;
+  recognition.lang = 'en-US'; // Also handles Hindi-English mixes well in Chrome
+  
+  recognition.onresult = (event) => {
+      const current = event.resultIndex;
+      const transcript = event.results[current][0].transcript.toLowerCase().trim();
+      logMsg(`🎤 Heard: "${transcript}"`);
+      addChatBubble('user', transcript);
+      
+      // 0. Custom Voice Matches First
+      let customPhrases = globalConfig.custom_phrases || [];
+      for(let cp of customPhrases) {
+          if(transcript.includes(cp.phrase)) {
+             let act = cp.action;
+             
+             // Advanced Frontend Intercepts
+             if(act.startsWith("assistant:")) {
+                 showToast('🤖', "Consulting AI...");
+                 askGoogleAssistant(act.substring(10));
+                 return;
+             }
+             
+             showToast('🎤', AVAILABLE_ACTIONS[act] || act);
+             fetch(BASE_URL + '/api/execute', {
+                method: "POST", headers: {"Content-Type":"application/json"},
+                body: JSON.stringify({action: act})
+             });
+             speak("Executing shortcut");
+             return;
+          }
+      }
+      
+      // 1. Exact OS Control Match (Always prioritized)
+      if(VOICE_COMMANDS[transcript]) {
+          let action = VOICE_COMMANDS[transcript];
+          showToast('🎤', AVAILABLE_ACTIONS[action]);
+          fetch(BASE_URL + '/api/execute', {
+             method: "POST", headers: {"Content-Type":"application/json"},
+             body: JSON.stringify({action: action})
+          });
+          speak(`Executing ${AVAILABLE_ACTIONS[action]}`);
+          return;
+      }
+      
+      // 2. Partial OS Control Match (Always prioritized)
+      for(let phrase in VOICE_COMMANDS) {
+         if(transcript.includes(phrase)) {
+             let action = VOICE_COMMANDS[phrase];
+             showToast('🎤', AVAILABLE_ACTIONS[action]);
+             fetch(BASE_URL + '/api/execute', {
+                method: "POST", headers: {"Content-Type":"application/json"},
+                body: JSON.stringify({action: action})
+             });
+             speak("Executing " + AVAILABLE_ACTIONS[action]);
+             return;
+         }
+      }
+      
+      // 3. Google Assistant / Conversational Logic (Only if Assistant Engine is toggled ON)
+      if (globalConfig.assistant_enabled === false) return;
+      
+      if(transcript.includes("what time is it") || transcript.includes("time kya hai")) {
+          const timeText = "It is currently " + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+          speak(timeText);
+          return;
+      }
+      if(transcript === "hello" || transcript === "hi" || transcript.includes("hi assistant")) {
+          speak("Hello! I am your Gesture OS AI. How can I assist you?");
+          return;
+      }
+      if(transcript === "who are you") {
+          speak("I am your personal AI assistant built safely into Gesture OS.");
+          return;
+      }
+      
+      // 4. Open-ended Information Search (Wikipedia Integration)
+      if(transcript.startsWith("who is ") || transcript.startsWith("what is ") || transcript.startsWith("tell me about ")) {
+          let query = transcript.replace("who is ", "").replace("what is ", "").replace("tell me about ", "").trim();
+          askGoogleAssistant(query);
+          return;
+      }
+      
+      // Fallback: Assistant is enabled but didn't understand
+      speak("Sorry, I didn't catch a command for that.");
+  };
+  
+  recognition.onerror = (event) => {
+      if(event.error === 'no-speech') return; // Normal silent timeout
+      logMsg('Voice error: ' + event.error);
+  };
+  
+  recognition.onend = () => {
+      if(cameraActive && globalConfig.voice_enabled) {
+          recognition.start(); // Auto-restart if it randomly stops while supposedly fully active
+      }
+  };
+}
+
+$('startBtn').addEventListener('click', async () => {
+  if (cameraActive) {
+    mpCamera.stop();
+    if(recognition) recognition.stop();
+    if(window.localAudioStream) {
+        window.localAudioStream.getTracks().forEach(track => track.stop());
+    }
+    clearInterval(pollInterval);
+    videoEle.style.display = 'none'; canvasEle.style.display = 'none';
+    $('camPlaceholder').style.display = 'flex';
+    $('fpsBadge').style.display = 'none';
+    $('appStatus').classList.add('inactive'); 
+    $('statusText').textContent = 'Inactive';
+    $('startBtn').textContent = 'Start Tracking';
+    $('startBtn').style.background = ''; $('startBtn').style.border = 'none'; $('startBtn').style.color = '#fff';
+    cameraActive = false;
+    logMsg('Camera, ML, and Voice Systems stopped.');
+    return;
+  }
+  
+  if(!mpHands) await initMediaPipe();
+  
+  // Explicitly prompt and wake up the microphone hardware natively on Phone
+  // This keeps the Mobile Browser Tab alive securely in the background (prevents sleep)
+  if(globalConfig.voice_enabled) {
+      try {
+          window.localAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch(e) {
+          logMsg("Microphone permission denied or unavailable on this device.");
+      }
+  }
+
+  if(!recognition) initVoiceEngine();
+  
+  mpCamera.start();
+  if(recognition && globalConfig.voice_enabled) {
+      try { recognition.start(); } catch(e) {}
+  }
+  
+  pollInterval = setInterval(pollStatus, 1500); // Only poll for config changes occasionally
+  pollStatus(); // initial poll
+  
+  videoEle.style.display = 'block'; canvasEle.style.display = 'block';
+  $('camPlaceholder').style.display = 'none';
+  $('fpsBadge').style.display = 'block';
+  
+  $('appStatus').classList.remove('inactive'); 
+  $('statusText').textContent = 'Active ML Tracking';
+  $('startBtn').textContent = 'Stop Tracking';
+  $('startBtn').style.background = 'rgba(239, 68, 68, 0.2)';
+  $('startBtn').style.border = '1px solid #ef4444';
+  $('startBtn').style.color = '#ef4444';
+  
+  cameraActive = true;
+  showToast('🚀', 'MediaPipe Engine Started');
+  logMsg('Camera feed and AI started in browser.');
+});
+
+// Sidebar Navigation
+document.querySelectorAll('.nav-item').forEach(el => {
+  el.addEventListener('click', e => {
+     document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+     document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+     el.classList.add('active');
+     $(el.dataset.target).classList.add('active');
+  });
+});
+
+logMsg('GestureOS Browser WebAssembly Interface loaded.');
+pollStatus();
+
+// Global Assistant Query Logic
+window.askGoogleAssistant = function(query) {
+    showToast('🔍', `Searching for: ${query}...`);
+    fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`)
+      .then(r => r.json())
+      .then(data => {
+          if(data.extract) {
+              let summary = data.extract.split(".")[0] + "."; // Speak only the first sentence
+              speak(summary);
+          } else {
+              speak(`I couldn't find a quick answer for ${query}.`);
+          }
+      }).catch(e => speak("I am offline and cannot search the web right now."));
+};
+
+window.toggleCustomVoiceInput = function() {
+   let type = $('newVoiceActionType').value;
+   if(type === 'preset') {
+       $('newVoiceAction').style.display = 'block';
+       $('newVoiceCustom').style.display = 'none';
+   } else {
+       $('newVoiceAction').style.display = 'none';
+       $('newVoiceCustom').style.display = 'block';
+       if(type === 'open_url:') $('newVoiceCustom').placeholder = 'https://...';
+       else if(type === 'cmd:') $('newVoiceCustom').placeholder = 'notepad.exe or start steam://...';
+       else if(type === 'assistant:') $('newVoiceCustom').placeholder = 'Who is Bill Gates?';
+   }
+};
+
+if($('btnAddVoice')) {
+  $('btnAddVoice').addEventListener('click', () => {
+      let p = $('newVoicePhrase').value.toLowerCase().trim();
+      let type = $('newVoiceActionType').value;
+      let a = type === 'preset' ? $('newVoiceAction').value : type + $('newVoiceCustom').value;
+      
+      if(p && a && a !== type) {
+          fetch(BASE_URL + '/api/custom_voice', {
+              method:"POST", headers:{"Content-Type":"application/json"},
+              body: JSON.stringify({action_type: 'add', phrase: p, action: a})
+          }).then(r=>r.json()).then(data => {
+              globalConfig.custom_phrases = data.custom_phrases;
+              renderCustomVoice();
+              $('newVoicePhrase').value = '';
+              $('newVoiceCustom').value = '';
+              showToast('🎤', `Added "${p}"`);
+          });
+      }
+  });
+}
+
+// Ensure custom voice is rendered upon loading config
+const oldPollStatus = pollStatus;
+pollStatus = () => {
+  oldPollStatus();
+  setTimeout(renderCustomVoice, 500); // small delay to fetch
+}
+
+// Generate Mobile QR Code
+fetch(BASE_URL + '/api/ip').then(r=>r.json()).then(data => {
+    if(data.ip) {
+        let mobileUrl = `https://${data.ip}:5001/gestureos_dashboard.html`;
+        $('qrImage').src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(mobileUrl)}`;
+        $('qrImage').onload = () => { $('qrLoading').style.display = 'none'; $('qrImage').style.display = 'block'; };
+        $('qrLink').innerHTML = `<a href="${mobileUrl}" target="_blank" style="color:var(--accent); text-decoration:none;">${mobileUrl}</a>`;
+    }
+}).catch(e => {
+    $('qrLoading').textContent = "Could not fetch local IP.";
+});
+
+// Security Check: Force Localhost for Microphone
+if(window.location.protocol === 'file:') {
+    document.getElementById('file-warning').style.display = 'block';
+    setTimeout(() => {
+        if(confirm("Microphone Permission requires a secure server. Switch to Localhost now?")) {
+            window.location.href = "http://localhost:5000";
+        }
+    }, 2000);
+}
+</script>
+</body>
+</html>

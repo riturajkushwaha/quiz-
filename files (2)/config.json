@@ -1,0 +1,32 @@
+{
+  "gesture_enabled": true,
+  "face_enabled": true,
+  "voice_enabled": false,
+  "assistant_enabled": false,
+  "skeleton_enabled": true,
+  "face_mesh_visible": false,
+  "fps_display": true,
+  "gesture_sensitivity": 7,
+  "blink_threshold": 0.22,
+  "action_cooldown": 0.4,
+  "gesture_cooldown": 0.9,
+  "voice_lang": "en-US",
+  "custom_phrases": [],
+  "browser_url": "https://google.com",
+  "camera_index": 0,
+  "camera_width": 640,
+  "camera_height": 480,
+  "profile": "default",
+  "gesture_map": {
+    "FIST": "media_play_pause",
+    "OPEN_PALM": "stop",
+    "VICTORY": "screenshot",
+    "THREE": "volume_up",
+    "FOUR": "volume_down",
+    "THUMBS_UP": "scroll_up",
+    "PINKY": "scroll_down",
+    "OK": "left_click",
+    "CALL_ME": "open_browser",
+    "ROCK": "mute_toggle"
+  }
+}
